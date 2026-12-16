@@ -1,214 +1,145 @@
-import Image from "next/image";
 import Link from "next/link";
-import React, { useState, useEffect } from "react";
-import {
-  AiOutlineMail,
-  AiOutlineWhatsApp,
-  AiFillFacebook,
-  AiOutlineClose,
-  AiOutlineMenu,
-  AiFillPhone,
-} from "react-icons/ai";
-import { FaLinkedinIn } from "react-icons/fa";
-import { FaGithub } from "react-icons/fa";
+import React, { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { AiOutlineClose, AiOutlineMenu } from "react-icons/ai";
+import { contactLinks, externalProps } from "../data/contactLinks";
+import { cn } from "../lib/utils";
+
+const links = [
+  { href: "/#projects", label: "Projects" },
+  { href: "/#about", label: "About" },
+  { href: "/#experience", label: "Experience" },
+  { href: "/#contact", label: "Contact" },
+];
 
 const Navbar = () => {
-  const [nav, setNav] = useState(false);
-  const [shadow, setShadow] = useState(false);
-  const [navBg, setNavBg] = useState("transparent");
-  const [linkColor, setLinkColor] = useState("#00df9a");
-
-  const handleNav = () => {
-    setNav(!nav);
-  };
+  const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
-    const handleShadow = () => {
-      if (window.scrollY >= 90) {
-        setShadow(true);
-      } else {
-        setShadow(false);
-      }
-    };
-    window.addEventListener("scroll", handleShadow);
-    return () => {
-      window.removeEventListener("scroll", handleShadow);
-    };
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  return (
-    <div
-      style={{ backgroundColor: `${navBg}` }}
-      className={`no-print fixed w-full h-20 z-[100] transition-all duration-300 ${
-        shadow
-          ? "bg-black/90 backdrop-blur-md shadow-lg shadow-[#00df9a]/20"
-          : "bg-black/80 backdrop-blur-sm"
-      }`}
-    >
-      <div className="flex justify-between items-center w-full h-full px-2 2xl:px-16">
-        <Link
-          href="/"
-          className="transform hover:scale-105 transition-transform duration-300"
-        >
-          <Image
-            src="/assets/navLogo.png"
-            alt="Mujahid Ali Logo"
-            width="60"
-            height="50"
-            className="cursor-pointer"
-          />
-        </Link>
-        <div>
-          <ul style={{ color: `${linkColor}` }} className="hidden md:flex">
-            {[
-              { href: "/", label: "Home" },
-              { href: "/#about", label: "About" },
-              { href: "/#skills", label: "Skills" },
-              { href: "/#experience", label: "Experience" },
-              { href: "/#projects", label: "Projects" },
-              { href: "/resume", label: "Resume", external: true },
-              { href: "/#contact", label: "Contact" },
-            ].map((item) => (
-              <Link
-                key={item.label}
-                href={item.href}
-                target={item.external ? "_blank" : undefined}
-                rel={item.external ? "noopener noreferrer" : undefined}
-              >
-                <li className="ml-10 text-sm uppercase text-white relative group">
-                  {item.label}
-                  <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-[#00df9a] transition-all duration-300 group-hover:w-full"></span>
-                </li>
-              </Link>
-            ))}
-          </ul>
-          <div
-            style={{ color: `${linkColor}` }}
-            onClick={handleNav}
-            className="md:hidden cursor-pointer transform hover:scale-110 transition-transform duration-300"
-          >
-            <AiOutlineMenu size={25} className="text-white" />
-          </div>
-        </div>
-      </div>
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => e.key === "Escape" && setOpen(false);
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = "";
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
 
-      {/* Mobile Menu */}
-      <div
-        className={`md:hidden fixed left-0 top-0 w-full h-screen bg-black/70 transition-opacity duration-300 ${
-          nav ? "opacity-100" : "opacity-0 pointer-events-none"
-        }`}
+  return (
+    <header className="no-print fixed inset-x-0 top-0 z-[100] px-3 pt-3 sm:pt-4">
+      <nav
+        aria-label="Main"
+        className={cn(
+          "mx-auto flex h-14 max-w-6xl items-center justify-between rounded-full border pl-5 pr-2 transition-colors duration-300",
+          scrolled ? "border-line bg-ink/80 backdrop-blur-md" : "border-transparent"
+        )}
       >
-        <div
-          className={`fixed left-0 top-0 w-[75%] sm:w-[60%] md:w-[45%] h-screen bg-[#1f2937] p-10 transition-transform duration-500 ${
-            nav ? "translate-x-0" : "-translate-x-full"
-          }`}
-        >
-          <div>
-            <div className="flex w-full items-center justify-between">
-              <Link
-                href="/"
-                className="transform hover:scale-105 transition-transform duration-300"
-              >
-                <Image
-                  src="/assets/navLogo.png"
-                  width="60"
-                  height="50"
-                  alt="Mujahid Ali Logo"
-                />
+        <Link href="/">
+          <a className="font-display text-lg font-bold tracking-tight text-white">
+            Mujahid<span className="text-accent"> Ali</span>
+          </a>
+        </Link>
+
+        <ul className="hidden items-center md:flex">
+          {links.map((item) => (
+            <li key={item.href}>
+              <Link href={item.href}>
+                <a className="rounded-full px-4 py-2 text-sm text-zinc-300 transition-colors hover:text-white">
+                  {item.label}
+                </a>
               </Link>
-              <div
-                onClick={handleNav}
-                className="rounded-full shadow-lg shadow-gray-400 p-3 cursor-pointer text-white hover:bg-gray-700 transition-colors duration-300"
+            </li>
+          ))}
+          <li className="ml-2">
+            <Link href="/resume">
+              <a className="block rounded-full bg-white px-5 py-2.5 text-sm font-medium text-black transition-colors hover:bg-accent">
+                Resume
+              </a>
+            </Link>
+          </li>
+        </ul>
+
+        <button
+          type="button"
+          aria-label="Open menu"
+          aria-expanded={open}
+          onClick={() => setOpen(true)}
+          className="rounded-full p-2.5 text-white md:hidden"
+        >
+          <AiOutlineMenu size={22} />
+        </button>
+      </nav>
+
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Menu"
+            className="fixed inset-0 flex flex-col bg-ink px-6 pb-8 pt-7 md:hidden"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+          >
+            <div className="flex items-center justify-between">
+              <span className="pl-2 font-display text-lg font-bold text-white">Menu</span>
+              <button
+                type="button"
+                aria-label="Close menu"
+                autoFocus
+                onClick={() => setOpen(false)}
+                className="rounded-full p-2.5 text-white"
               >
-                <AiOutlineClose />
-              </div>
+                <AiOutlineClose size={22} />
+              </button>
             </div>
-            <div className="border-b border-gray-700 my-4">
-              <p className="w-[85%] md:w-[90%] py-4 text-gray-300">
-                Senior Software Engineer · React · React Native
-              </p>
-            </div>
-          </div>
-          <div className="py-4 flex flex-col">
-            <ul className="uppercase text-white">
-              {[
-                { href: "/", label: "Home" },
-                { href: "/#about", label: "About" },
-                { href: "/#skills", label: "Skills" },
-                { href: "/#experience", label: "Experience" },
-                { href: "/#projects", label: "Projects" },
-                { href: "/resume", label: "Resume", external: true },
-                { href: "/#contact", label: "Contact" },
-              ].map((item) => (
-                <Link
-                  key={item.label}
-                  href={item.href}
-                  target={item.external ? "_blank" : undefined}
-                  rel={item.external ? "noopener noreferrer" : undefined}
+            <ul className="mt-10 space-y-1">
+              {[...links, { href: "/resume", label: "Resume" }].map((item, i) => (
+                <motion.li
+                  key={item.href}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.04 * i }}
                 >
-                  <li
-                    onClick={() => setNav(false)}
-                    className="py-4 text-sm hover:text-[#00df9a] transition-colors duration-300"
-                  >
-                    {item.label}
-                  </li>
-                </Link>
+                  <Link href={item.href}>
+                    <a
+                      onClick={() => setOpen(false)}
+                      className="block rounded-xl px-2 py-2.5 font-display text-4xl font-bold tracking-tight text-white"
+                    >
+                      {item.label}
+                    </a>
+                  </Link>
+                </motion.li>
               ))}
             </ul>
-            <div className="pt-20">
-              <p className="uppercase tracking-widest text-[#00df9a]">
-                Let's Connect
-              </p>
-
-              <div className="flex items-center justify-between my-8 w-full sm:w-[80%]">
-                {[
-                  {
-                    href: "https://www.linkedin.com/in/mujahid-ali-64aa283ab/",
-                    icon: <FaLinkedinIn />,
-                    external: true,
-                  },
-                  {
-                    href: "https://github.com/mujahidali4997",
-                    icon: <FaGithub />,
-                    external: true,
-                  },
-                  {
-                    href: "/#contact",
-                    icon: <AiOutlineMail />,
-                    onClick: () => setNav(!nav),
-                  },
-                  {
-                    href: "tel:+923264584330",
-                    icon: <AiFillPhone />,
-                    onClick: () => setNav(!nav),
-                  },
-                  {
-                    href: "https://wa.me/923264584330",
-                    icon: <AiOutlineWhatsApp />,
-                    external: true,
-                    onClick: () => setNav(!nav),
-                  },
-                ].map((item, index) => (
+            <ul className="mt-auto flex gap-3">
+              {contactLinks.map(({ label, href, Icon, external }) => (
+                <li key={label}>
                   <a
-                    key={index}
-                    href={item.href}
-                    target={item.external ? "_blank" : undefined}
-                    rel={item.external ? "noopener noreferrer" : undefined}
+                    href={href}
+                    aria-label={label}
+                    {...externalProps(external)}
+                    className="flex h-12 w-12 items-center justify-center rounded-full border border-line bg-panel text-white"
                   >
-                    <div
-                      onClick={item.onClick}
-                      className="rounded-full shadow-lg shadow-gray-400 p-3 cursor-pointer hover:scale-110 hover:bg-[#00df9a] hover:text-black transition-all duration-300 bg-gray-700 text-white"
-                    >
-                      {item.icon}
-                    </div>
+                    <Icon size={20} aria-hidden="true" />
                   </a>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+                </li>
+              ))}
+            </ul>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </header>
   );
 };
 

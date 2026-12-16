@@ -1,12 +1,13 @@
+import { MotionConfig } from "framer-motion";
 import Navbar from "../components/Navbar";
 import "../styles/globals.css";
 
 function MyApp({ Component, pageProps }) {
   return (
-    <div>
+    <MotionConfig reducedMotion="user">
       <Navbar />
       <Component {...pageProps} />
-    </div>
+    </MotionConfig>
   );
 }
 

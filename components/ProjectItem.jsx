@@ -1,102 +1,75 @@
 import Image from "next/image";
 import Link from "next/link";
-import React from "react";
-import { motion } from "framer-motion";
-import { FaGithub, FaExternalLinkAlt } from "react-icons/fa";
+import React, { useRef } from "react";
+import { motion, useScroll, useTransform } from "framer-motion";
+import { useReducedMotion } from "../lib/useReducedMotion";
+import { FiArrowUpRight } from "react-icons/fi";
+import { CardContainer, CardItem } from "./ui/3d-card";
 
-const ProjectItem = ({ title, description, backgroundImg, projectUrl, technologies, githubUrl }) => {
+/** Cover picture that moves a little slower than the page */
+const ParallaxCover = ({ project }) => {
+  const ref = useRef(null);
+  const reduced = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
+  const y = useTransform(scrollYProgress, [0, 1], ["-6%", "6%"]);
   return (
-    <motion.div 
-      initial={{ opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
-      whileHover={{ scale: 1.02 }}
-      transition={{ duration: 0.3 }}
-      className="relative flex items-center justify-center h-auto w-full shadow-xl shadow-[#00df9a]/20 rounded-xl p-4 group bg-gray-900/50 backdrop-blur-sm"
-    >
-      <div className="relative w-full h-[300px] overflow-hidden rounded-xl">
+    <div ref={ref} className="absolute inset-0">
+      <motion.div style={reduced ? undefined : { y }} className="absolute inset-x-0 -inset-y-[7%]">
         <Image
-          className="object-cover transition-transform duration-500 group-hover:scale-110"
-          src={backgroundImg}
-          alt={title}
-          fill
-          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+          src={project.image}
+          alt=""
+          layout="fill"
+          objectFit="cover"
+          objectPosition={project.imagePosition || "center"}
+          sizes="(max-width: 768px) 100vw, 640px"
+          className="transition-transform duration-700 group-hover:scale-[1.04]"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-black via-black to-transparent opacity-0 group-hover:opacity-100 transition-all duration-300" />
-      </div>
-
-      <div className="absolute inset-0 flex flex-col justify-end p-6 opacity-0 group-hover:opacity-100 transition-all duration-300">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, delay: 0.1 }}
-        >
-          <h3 className="text-2xl font-bold text-white mb-2 group-hover:text-[#00df9a] transition-colors duration-300">
-            {title}
-          </h3>
-        </motion.div>
-
-        <motion.div 
-          className="flex flex-wrap gap-2 mb-4"
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, delay: 0.2 }}
-        >
-          {technologies.map((tech, index) => (
-            <motion.span 
-              key={index}
-              initial={{ opacity: 0, scale: 0.8 }}
-              whileInView={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.3, delay: index * 0.1 }}
-              className="px-3 py-1 text-sm bg-[#00df9a]/20 text-[#00df9a] rounded-full hover:bg-[#00df9a]/30 transition-colors duration-300"
-            >
-              {tech}
-            </motion.span>
-          ))}
-        </motion.div>
-
-        <motion.div 
-          className="flex gap-3"
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, delay: 0.3 }}
-        >
-          <Link href={projectUrl} className="flex-1">
-            <motion.button
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              className="w-full py-3 rounded-lg bg-[#00df9a] text-black font-semibold hover:bg-[#00c88a] transition-colors flex items-center justify-center gap-2"
-            >
-              <FaExternalLinkAlt />
-              View Project
-            </motion.button>
-          </Link>
-          {githubUrl && (
-            <Link href={githubUrl} className="flex-1">
-              <motion.button
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                className="w-full py-3 rounded-lg bg-gray-800 text-white font-semibold hover:bg-gray-700 transition-colors flex items-center justify-center gap-2"
-              >
-                <FaGithub />
-                View Code
-              </motion.button>
-            </Link>
-          )}
-        </motion.div>
-      </div>
-
-      {/* Hover indicator */}
-      <div className="absolute top-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-        <motion.div
-          initial={{ scale: 0 }}
-          animate={{ scale: 1 }}
-          transition={{ duration: 0.3 }}
-          className="w-2 h-2 bg-[#00df9a] rounded-full"
-        />
-      </div>
-    </motion.div>
+      </motion.div>
+    </div>
   );
 };
 
-export default ProjectItem;
+/** Large card: tilts with the mouse, the whole card links to the project page */
+export const FeaturedProject = ({ project }) => (
+  <CardContainer containerClassName="h-full" className="h-full">
+    <Link href={`/projects/${project.slug}`}>
+      <a className="group flex h-full flex-col rounded-3xl border border-line bg-panel p-3 transition-colors duration-300 [transform-style:preserve-3d] hover:border-accent/50">
+        <CardItem translateZ={30} className="relative h-56 w-full overflow-hidden rounded-2xl bg-ink sm:h-72">
+          <ParallaxCover project={project} />
+        </CardItem>
+        <div className="flex flex-1 flex-col px-3 pb-3 pt-6">
+          <div className="flex items-start justify-between gap-4">
+            <h3 className="text-2xl text-white">{project.title}</h3>
+            <FiArrowUpRight
+              aria-hidden="true"
+              className="mt-1 shrink-0 text-2xl text-zinc-500 transition-all duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-accent"
+            />
+          </div>
+          <p className="mt-1.5 text-zinc-400">{project.subtitle}</p>
+          <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 pt-6 text-sm">
+            <span className="font-medium text-zinc-200">{project.role}</span>
+            <span className="text-zinc-500">{project.period}</span>
+            {project.storeUrl && <span className="text-accent">Live on Google Play</span>}
+          </div>
+        </div>
+      </a>
+    </Link>
+  </CardContainer>
+);
+
+/** Small card for the older projects */
+export const CompactProject = ({ project }) => (
+  <Link href={`/projects/${project.slug}`}>
+    <a className="group flex items-center gap-4 rounded-2xl border border-line bg-panel p-2.5 transition-colors hover:border-accent/50">
+      <span className="relative h-16 w-24 shrink-0 overflow-hidden rounded-xl bg-ink">
+        <Image src={project.image} alt="" layout="fill" objectFit="cover" sizes="96px" />
+      </span>
+      <span className="min-w-0">
+        <span className="block truncate font-medium text-white transition-colors group-hover:text-accent">
+          {project.title}
+        </span>
+        <span className="block truncate text-sm text-zinc-400">{project.subtitle}</span>
+      </span>
+    </a>
+  </Link>
+);
