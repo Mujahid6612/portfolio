@@ -9,7 +9,7 @@ const ResumePage = () => {
         <title>Mujahid Ali | Resume</title>
         <meta
           name="description"
-          content="Resume — Mujahid Ali, Senior Software Engineer. React, Next.js, React Native, Playwright."
+          content="Resume of Mujahid Ali, Senior Software Engineer and Team Lead. React, Next.js, React Native and Playwright."
         />
         <link rel="icon" href="/fav.png" />
       </Head>

@@ -1,9 +1,16 @@
-/** Resume header, contact, and skills — edit education when ready */
+/**
+ * The PDF behind the download button, and a picture of each page for the 3D
+ * paper. When resume/resume.html changes, update all three files.
+ */
+export const resumePdf = "/assets/resume/Mujahid_Ali_Resume.pdf";
+export const resumePages = ["/assets/resume/page-1.webp", "/assets/resume/page-2.webp"];
+
+/** Name, contact details and summary. The skills are in data/skills.js. */
 export const resumeProfile = {
   name: "Mujahid Ali",
-  title: "Senior Software Engineer",
+  title: "Senior Software Engineer · Team Lead",
   summary:
-    "Senior Software Engineer with 4+ years shipping web and mobile products. I combine React, Next.js, and React Native delivery with Playwright-based QA automation, working closely with design and product to ship scalable, performant features.",
+    "Senior Software Engineer and Team Lead with 5+ years shipping web and mobile products. I lead engineering teams and combine React, Next.js, and React Native delivery with Playwright-based QA automation, working closely with design and product to ship scalable, performant features.",
   email: "mujahidali6612@gmail.com",
   phoneDisplay: "+92 311 4103274",
   phoneTel: "+923114103274",
@@ -17,34 +24,6 @@ export const resumeProfile = {
     { label: "Portfolio", href: "/" },
   ],
 };
-
-/** Grouped for the resume sidebar — adjust anytime */
-export const resumeSkillGroups = [
-  {
-    title: "Programming languages",
-    items: ["JavaScript", "TypeScript", "HTML5", "CSS"],
-  },
-  {
-    title: "Front-end & mobile",
-    items: [
-      "React",
-      "Next.js",
-      "React Native",
-      "Expo",
-      "Redux Toolkit",
-      "Tailwind CSS",
-      "MUI",
-    ],
-  },
-  {
-    title: "Quality & APIs",
-    items: ["Playwright", "REST APIs", "Firebase", "Git"],
-  },
-  {
-    title: "Also used",
-    items: ["Node.js", "Express", "MongoDB", "Docker", "Vue.js"],
-  },
-];
 
 export const resumeEducation = [
   {

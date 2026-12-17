@@ -1,163 +1,146 @@
+import dynamic from "next/dynamic";
 import Link from "next/link";
-import React, { useState, useEffect } from "react";
-import Typed from "react-typed";
-import { motion } from "framer-motion";
-import {
-  FaCode,
-  FaReact,
-  FaJs,
-  FaHtml5,
-  FaCss3,
-  FaNodeJs,
-} from "react-icons/fa";
-import { SiTypescript, SiNextdotjs, SiTailwindcss } from "react-icons/si";
-import { BsArrowDown } from "react-icons/bs";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { motion, useInView, useScroll, useTransform } from "framer-motion";
+import { useReducedMotion } from "../lib/useReducedMotion";
+import { FiArrowRight } from "react-icons/fi";
+import { phoneScreens } from "../data/phoneScreens";
+import { cn } from "../lib/utils";
+import { SceneBoundary, usePointerTilt, useSceneMode, useSpinDrag } from "./three/support";
+import { ShimmerLink } from "./ui/shimmer-button";
+import { Spotlight } from "./ui/spotlight";
+
+// Three.js is loaded in the browser only, after the text is on screen
+const PhoneScene = dynamic(() => import("./hero/PhoneScene"), { ssr: false });
+
+const SCREEN_TIME = 4500;
 
 const Main = () => {
-  const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
-  const icons = [
-    { Icon: FaCode, size: 32 },
-    { Icon: FaReact, size: 36 },
-    { Icon: FaJs, size: 32 },
-    { Icon: FaHtml5, size: 34 },
-    { Icon: FaCss3, size: 34 },
-    { Icon: FaNodeJs, size: 36 },
-    { Icon: SiTypescript, size: 32 },
-    { Icon: SiNextdotjs, size: 34 },
-    { Icon: SiTailwindcss, size: 32 },
-  ];
+  const section = useRef(null);
+  const anchor = useRef(null);
+  const [pointer, trackPointer] = usePointerTilt(section);
+  const [drag, dragHandlers] = useSpinDrag();
+  const inView = useInView(section);
+  const reduced = useReducedMotion();
+
+  const [mode, fallBack] = useSceneMode();
+  const [ready, setReady] = useState(false);
+  const [active, setActive] = useState(0);
+  const [paused, setPaused] = useState(false);
+
+  // The name drifts up and fades as the hero scrolls away
+  const { scrollYProgress } = useScroll({ target: section, offset: ["start start", "end start"] });
+  const textY = useTransform(scrollYProgress, [0, 1], [0, reduced ? 0 : -140]);
+  const textOpacity = useTransform(scrollYProgress, [0.15, 0.75], [1, reduced ? 1 : 0]);
+  const current = phoneScreens[active];
 
   useEffect(() => {
-    setDimensions({
-      width: window.innerWidth,
-      height: window.innerHeight,
-    });
+    if (paused || reduced || !inView) return undefined;
+    const id = setTimeout(() => setActive((i) => (i + 1) % phoneScreens.length), SCREEN_TIME);
+    return () => clearTimeout(id);
+  }, [active, paused, reduced, inView]);
 
-    const handleResize = () => {
-      setDimensions({
-        width: window.innerWidth,
-        height: window.innerHeight,
-      });
-    };
-
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
+  const handleReady = useCallback(() => setReady(true), []);
 
   return (
-    <div
+    <section
       id="home"
-      className="w-full h-screen text-center relative overflow-hidden bg-gradient-to-b from-black via-gray-900 to-black"
+      ref={section}
+      onPointerMove={trackPointer}
+      className="relative isolate overflow-hidden lg:min-h-[100svh]"
     >
-      {/* Animated background icons */}
-      <div className="absolute inset-0 overflow-hidden">
-        {dimensions.width > 0 &&
-          [...Array(30)].map((_, i) => {
-            const { Icon, size } =
-              icons[Math.floor(Math.random() * icons.length)];
-            return (
-              <motion.div
-                key={i}
-                className="absolute text-[#00df9a]/20"
-                style={{
-                  left: `${Math.random() * 100}%`,
-                  top: `${Math.random() * 100}%`,
-                }}
-                initial={{
-                  scale: Math.random() * 0.5 + 0.5,
-                  rotate: Math.random() * 360,
-                }}
-                animate={{
-                  y: [0, -dimensions.height],
-                  x: [0, Math.random() * 100 - 50],
-                  rotate: [0, 360],
-                }}
-                transition={{
-                  duration: Math.random() * 15 + 15,
-                  repeat: Infinity,
-                  ease: "linear",
-                }}
-              >
-                <Icon className="w-auto h-auto" size={size} />
-              </motion.div>
-            );
-          })}
+      <Spotlight className="-top-40 left-0 md:-top-20 md:left-60" fill="#7dffd6" />
+      <div className={cn("absolute inset-0 -z-10 transition-opacity duration-1000", ready ? "opacity-100" : "opacity-0")}>
+        {mode === "3d" && (
+          <SceneBoundary onError={fallBack}>
+            <PhoneScene
+              active={active}
+              anchorRef={anchor}
+              drag={drag}
+              pointer={pointer}
+              reduced={reduced}
+              running={inView}
+              onReady={handleReady}
+            />
+          </SceneBoundary>
+        )}
       </div>
 
-      <div className="max-w-[1240px] w-full h-full mx-auto p-2 flex justify-center items-center relative z-10">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8 }}
-          // className="backdrop-blur-md bg-black/40 p-8 rounded-2xl shadow-2xl border border-[#00df9a]/20"
-        >
-          <motion.div
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
-            className="space-y-6"
-          >
-            <p className="uppercase text-sm tracking-widest text-[#00df9a] font-semibold">
-              Welcome to my portfolio
-            </p>
-            <h1 className="py-4 md:text-7xl sm:text-5xl text-white font-bold">
-              Hi, I'm{" "}
-              <span className="text-[#00df9a]">
-                <Typed
-                  className="md:text-6xl sm:text-5xl text-2xl font-bold md:pl-4 pl-2"
-                  strings={["Mujahid Ali"]}
-                  typeSpeed={120}
-                  backSpeed={140}
-                  loop
-                />
-              </span>
-            </h1>
-            <h2 className="py-2 md:text-4xl sm:text-3xl text-gray-300 font-medium">
-              Senior Software Engineer
-            </h2>
-            <p className="py-6 text-gray-300 max-w-[700px] m-auto text-lg leading-relaxed">
-              Senior Software Engineer with 4+ years building production web and
-              mobile apps—React.js, Next.js, React Native, and Playwright QA
-              automation. I focus on clear architecture, performance, and shipping
-              features that feel as good as they function.
-            </p>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 max-w-[330px] m-auto py-4">
-              <Link href={"/resume"}>
-                <motion.button
-                  whileHover={{
-                    scale: 1.05,
-                    boxShadow: "0 0 20px rgba(0, 223, 154, 0.5)",
-                  }}
-                  whileTap={{ scale: 0.95 }}
-                  className="bg-[#00df9a] w-full sm:w-[200px] rounded-md font-medium my-2 mx-auto py-3 text-black hover:bg-[#00c88a] transition-all duration-300"
-                >
-                  View Resume
-                </motion.button>
-              </Link>
-              <Link href={"/#projects"}>
-                <motion.button
-                  whileHover={{
-                    scale: 1.05,
-                    boxShadow: "0 0 20px rgba(0, 223, 154, 0.5)",
-                  }}
-                  whileTap={{ scale: 0.95 }}
-                  className="border border-[#00df9a] w-full sm:w-[200px] rounded-md font-medium my-2 mx-auto py-3 text-black hover:bg-[#00df9a] hover:text-black transition-all duration-300"
-                >
-                  View Projects
-                </motion.button>
-              </Link>
-            </div>
-          </motion.div>
-          <motion.div
-            animate={{ y: [0, 10, 0] }}
-            transition={{ duration: 1.5, repeat: Infinity }}
-            className="absolute bottom-10 left-1/2 transform -translate-x-1/2"
-          >
-            <BsArrowDown className="text-[#00df9a] text-3xl" />
-          </motion.div>
+      <div className="relative z-10 mx-auto grid max-w-6xl items-center gap-x-10 px-5 pb-16 pt-32 lg:min-h-[100svh] lg:grid-cols-[1.15fr_1fr] lg:pb-10 lg:pt-24">
+        <motion.div style={{ y: textY, opacity: textOpacity }}>
+          <h1 className="text-[clamp(3.25rem,9vw,6.5rem)] leading-[0.92] text-white">Mujahid Ali</h1>
+          <p className="mt-6 text-balance font-display text-2xl font-semibold leading-tight text-accent sm:text-[1.75rem]">
+            Senior Software Engineer and Team Lead
+          </p>
+          <p className="mt-5 max-w-[34rem] text-lg leading-relaxed text-zinc-300">
+            I build mobile and web apps with React Native, React and Next.js, and lead the teams that ship them.
+          </p>
+          <div className="mt-9 flex flex-wrap items-center gap-3">
+            <Link href="/#projects" passHref>
+              <ShimmerLink>View projects</ShimmerLink>
+            </Link>
+            <Link href="/resume">
+              <a className="rounded-full border border-zinc-700 bg-ink/60 px-7 py-3.5 font-medium text-white transition-colors hover:border-accent hover:text-accent">
+                Resume
+              </a>
+            </Link>
+          </div>
         </motion.div>
+
+        <div className="mt-12 lg:mt-0">
+          <div
+            ref={anchor}
+            {...dragHandlers}
+            className="relative mx-auto flex h-[26rem] w-full max-w-[22rem] cursor-grab touch-pan-y select-none items-center justify-center active:cursor-grabbing sm:h-[32rem] lg:h-[min(40rem,72svh)]"
+          >
+            {mode === "flat" && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={current.src}
+                alt={`${current.name} app screen`}
+                className="h-full rounded-[2.5rem] border-[6px] border-zinc-700"
+                draggable={false}
+              />
+            )}
+          </div>
+
+          <div
+            className="mt-4 flex flex-col items-center gap-3"
+            onMouseEnter={() => setPaused(true)}
+            onMouseLeave={() => setPaused(false)}
+            onFocus={() => setPaused(true)}
+            onBlur={() => setPaused(false)}
+          >
+            <Link href={`/projects/${current.slug}`}>
+              <a className="group flex items-center gap-2 rounded-full border border-line bg-panel/80 px-4 py-2 text-sm backdrop-blur transition-colors hover:border-accent">
+                <span className="font-medium text-white">{current.name}</span>
+                <span className="text-zinc-400">{current.note}</span>
+                <FiArrowRight aria-hidden="true" className="text-accent transition-transform group-hover:translate-x-0.5" />
+              </a>
+            </Link>
+            <div className="flex">
+              {phoneScreens.map((s, i) => (
+                <button
+                  key={s.slug}
+                  type="button"
+                  aria-label={`Show ${s.name}`}
+                  aria-pressed={i === active}
+                  onClick={() => setActive(i)}
+                  className="group rounded-full p-2"
+                >
+                  <span
+                    className={cn(
+                      "block h-1.5 rounded-full transition-all duration-300",
+                      i === active ? "w-7 bg-accent" : "w-1.5 bg-zinc-600 group-hover:bg-zinc-400"
+                    )}
+                  />
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
       </div>
-    </div>
+    </section>
   );
 };
 
