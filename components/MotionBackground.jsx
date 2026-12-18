@@ -4,7 +4,8 @@ const vertex = `#version 300 es
 in vec2 p;
 void main() { gl_Position = vec4(p, 0.0, 1.0); }`;
 
-// Slow contour lines, like a map of moving hills, with a soft green glow near the mouse
+// A quiet field of small dots, like stars, in three layers at different depths.
+// They drift slowly, twinkle, move a little with the scroll and brighten near the mouse.
 const fragment = `#version 300 es
 precision highp float;
 uniform vec2 uSize;
@@ -16,34 +17,35 @@ out vec4 color;
 
 vec2 hash(vec2 p) {
   p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
-  return -1.0 + 2.0 * fract(sin(p) * 43758.5453);
+  return fract(sin(p) * 43758.5453);
 }
-float noise(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
-  return mix(
-    mix(dot(hash(i), f), dot(hash(i + vec2(1, 0)), f - vec2(1, 0)), u.x),
-    mix(dot(hash(i + vec2(0, 1)), f - vec2(0, 1)), dot(hash(i + vec2(1, 1)), f - vec2(1, 1)), u.x),
-    u.y);
+
+// One layer: at most one dot per cell, placed and sized at random
+vec4 layer(vec2 px, float cell, float keep, float size, float drift, float depth, float seed) {
+  vec2 p = px - vec2(uTime * drift, uScroll * depth - uTime * drift * 0.6);
+  vec2 id = floor(p / cell);
+  vec2 h = hash(id + seed);
+  if (h.x > keep) return vec4(0.0);
+  vec2 at = (id + 0.15 + 0.7 * hash(id + seed + 9.1)) * cell;
+  float r = size * (0.55 + 0.75 * h.y);
+  float dot_ = 1.0 - smoothstep(r * 0.35, r, length(p - at));
+  float twinkle = 0.55 + 0.45 * sin(uTime * (0.6 + 1.6 * h.y) + h.x * 50.0);
+  vec3 tint = h.y > 0.78 ? vec3(0.0, 0.875, 0.604) : vec3(0.78, 0.92, 0.86);
+  return vec4(tint, dot_ * twinkle);
 }
+
 void main() {
   vec2 px = gl_FragCoord.xy;
-  vec2 uv = px / 620.0 + vec2(0.0, -uScroll * 0.00035);
-  float t = uTime * 0.035;
-  float h = noise(uv + vec2(t, t * 0.6)) + 0.5 * noise(uv * 2.0 - vec2(t * 0.8, -t));
-  float mouse = exp(-length(px - uMouse) / (uSize.y * 0.28));
-  h += mouse * 0.16;
+  float mouse = exp(-length(px - uMouse) / 160.0);
 
-  float level = h * 9.0;
-  float w = fwidth(level);
-  float line = 1.0 - smoothstep(0.0, 1.4, abs(fract(level - 0.5) - 0.5) / max(w, 1e-4));
-  float glow = smoothstep(-0.1, 0.75, noise(uv * 0.55 + vec2(-t * 1.4, t)));
+  vec4 far = layer(px, 26.0, 0.45, 1.1, 1.2, 0.04, 1.0);
+  vec4 mid = layer(px, 52.0, 0.55, 1.5, 2.4, 0.1, 17.0);
+  vec4 near = layer(px, 96.0, 0.5, 2.0, 4.0, 0.2, 43.0);
 
-  vec3 green = vec3(0.0, 0.875, 0.604);
-  float alpha = line * (0.07 + glow * 0.13 + mouse * 0.22) + glow * 0.09;
-  alpha *= uStrength;
-  color = vec4(green * alpha, alpha);
+  vec3 rgb = far.rgb * far.a * 0.35 + mid.rgb * mid.a * 0.55 + near.rgb * near.a * 0.8;
+  float alpha = far.a * 0.35 + mid.a * 0.55 + near.a * 0.8;
+  float lift = (0.75 + mouse * 1.6) * uStrength;
+  color = vec4(rgb * lift, min(alpha * lift, 1.0));
 }`;
 
 function start(canvas, still) {
@@ -82,7 +84,7 @@ function start(canvas, still) {
     mouse.x += (mouse.tx - mouse.x) * 0.08;
     mouse.y += (mouse.ty - mouse.y) * 0.08;
     const hero = document.getElementById("home")?.offsetHeight || 0;
-    // The hero has its own 3D wave, so the lines fade in below it
+    // The hero has its own 3D wave, so the dots fade in below it
     const strength = hero ? Math.min(1, Math.max(0, window.scrollY / (hero * 0.7))) : 0.8;
     gl.uniform2f(u.uSize, canvas.width, canvas.height);
     gl.uniform2f(u.uMouse, mouse.x, canvas.height - mouse.y);
