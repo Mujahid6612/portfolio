@@ -1,5 +1,6 @@
 import Head from 'next/head'
 import About from '../components/About'
+import AgentFlow from '../components/AgentFlow'
 import Contact from '../components/Contact'
 import Experience from '../components/Experience'
 import Footer from '../components/Footer'
@@ -25,6 +26,7 @@ export default function Home() {
         <Main />
         <Stats />
         <WebShowcase />
+        <AgentFlow />
         <Projects />
         <div className="border-t border-line">
           <About />
